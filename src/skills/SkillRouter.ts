@@ -1,10 +1,10 @@
 import { ILlmProvider } from '../providers/ILlmProvider';
-import { SkillSummary } from '../types';
+import { Message, SkillSummary } from '../types';
 
 export class SkillRouter {
     constructor(private provider: ILlmProvider) {}
 
-    public async route(userInput: string, activeSkills: SkillSummary[]): Promise<string | null> {
+    public async route(userInput: string, activeSkills: SkillSummary[], history: Message[] = []): Promise<string | null> {
         if (activeSkills.length === 0) return null;
 
         const skillsDesc = activeSkills.map(s => `- ${s.name}: ${s.description}`).join('\n');
@@ -18,7 +18,11 @@ Respond strictly using this JSON format:
 Do not return markdown blocks, just the pure JSON.`;
 
         try {
-            const result = await this.provider.infer(systemPrompt, [{ role: 'user', content: userInput }], []);
+            // Include a bit of history (last 5 messages) to provide context for routing
+            const contextHistory = history.slice(-5);
+            const messagesWithCurrent = [...contextHistory, { role: 'user', content: userInput as string }];
+            
+            const result = await this.provider.infer(systemPrompt, messagesWithCurrent as any, []);
             const cleanRaw = result.text.replace(/```json/g, '').replace(/```/g, '').trim();
             const parsed = JSON.parse(cleanRaw);
             return parsed.skillName || null;

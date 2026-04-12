@@ -23,13 +23,16 @@ export class AgentLoop {
             const history = this.memory.getContext(conversationId);
             const result = await this.provider.infer(systemPrompt, history, this.registry.getAll());
 
-            if (result.text) {
+            if (result.text && (!result.toolCalls || result.toolCalls.length === 0)) {
                 console.log(`[AgentLoop] Thought/Response: ${result.text}`);
                 this.memory.addMessage(conversationId, 'assistant', result.text);
             }
 
             if (result.toolCalls && result.toolCalls.length > 0) {
                 console.log(`[AgentLoop] Tool Calls Requested:`, result.toolCalls.map(t => t.name));
+                // For tools, we store the thought (if any) AND the tool call in a structured string for the provider
+                const toolStorageContent = `__THOUGHT__${result.text || ''}__TOOL_CALLS__${JSON.stringify(result.toolCalls)}`;
+                this.memory.addMessage(conversationId, 'assistant', toolStorageContent);
 
                 for (const tc of result.toolCalls) {
                     const tool = this.registry.get(tc.name);
@@ -44,7 +47,7 @@ export class AgentLoop {
                         }
                     }
                     console.log(`[AgentLoop] Tool ${tc.name} Result:`, obsResult);
-                    this.memory.addMessage(conversationId, 'system', `Observation for tool [${tc.name}]: ${obsResult}`);
+                    this.memory.addMessage(conversationId, 'system', `---TOOL_RESULT---{"toolCallId":"${tc.id}","toolName":"${tc.name}","result":${JSON.stringify(obsResult)}}`);
                 }
                 continue; // let LLM see observation
             }

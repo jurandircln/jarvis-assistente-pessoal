@@ -16,6 +16,16 @@ export class SkillLoader {
 
         for (const entry of entries) {
             if (entry.isDirectory()) {
+                // Ignore Antigravity's internal assistant skills to avoid routing confusion
+                const internalSkills = [
+                    'brainstorming', 'executing-plans', 'finishing-a-development-branch',
+                    'receiving-code-review', 'requesting-code-review', 'skill-security-audit',
+                    'systematic-debugging', 'test-driven-development', 'using-git-worktrees',
+                    'using-superpowers', 'verification-before-completion', 'writing-plans',
+                    'writing-skills'
+                ];
+                if (internalSkills.includes(entry.name)) continue;
+
                 const mdPath = path.join(this.baseDir, entry.name, 'SKILL.md');
                 if (fs.existsSync(mdPath)) {
                     const content = fs.readFileSync(mdPath, 'utf-8');

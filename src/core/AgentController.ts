@@ -56,8 +56,12 @@ export class AgentController {
         const typingInterval = setInterval(() => this.outputHandler.sendTyping(ctx), 5000);
 
         try {
+            const userId = String(ctx.from!.id);
+            const conversationId = `chat_${ctx.chat?.id}`;
+            const history = this.memory.getContext(conversationId);
+
             const activeSkills = this.skillLoader.loadActiveSkills();
-            const matchedSkillName = await this.skillRouter.route(text, activeSkills);
+            const matchedSkillName = await this.skillRouter.route(text, activeSkills, history);
             console.log(`[AgentController] Intent Matched: ${matchedSkillName}`);
 
             let baseSystemPrompt = `Você é a JARVIS (Just A Rather Very Intelligent System), a parceira de inteligência artificial pessoal de Jurandir.
