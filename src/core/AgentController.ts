@@ -7,6 +7,7 @@ import { SkillLoader } from '../skills/SkillLoader';
 import { SkillRouter } from '../skills/SkillRouter';
 import { TelegramOutputHandler } from '../handlers/TelegramOutputHandler';
 import { Context } from 'grammy';
+import { CreateCalendarEventTool, ListCalendarEventsTool, DeleteCalendarEventTool } from '../../.agents/skills/google-calendar-manager/scripts/calendar-api';
 
 export class AgentController {
     private provider: ILlmProvider;
@@ -20,6 +21,10 @@ export class AgentController {
         this.provider = ProviderFactory.create();
         this.memory = new MemoryManager();
         this.registry = new ToolRegistry();
+        this.registry.register(new CreateCalendarEventTool());
+        this.registry.register(new ListCalendarEventsTool());
+        this.registry.register(new DeleteCalendarEventTool());
+
         this.skillLoader = new SkillLoader();
         this.skillRouter = new SkillRouter(this.provider);
         this.outputHandler = new TelegramOutputHandler();
