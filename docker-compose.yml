@@ -1,0 +1,29 @@
+# ----------------------------------------------------------
+# J.A.R.V.I.S. — Docker Compose
+# ----------------------------------------------------------
+
+services:
+  jarvis:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: jarvis-agent
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      # Persist SQLite database across restarts
+      - jarvis-data:/app/data
+      # Mount skills directory so skills can be hot-reloaded from host
+      - ./.agents/skills:/app/.agents/skills:ro
+    # Healthcheck pings the process every 30s
+    healthcheck:
+      test: ["CMD", "pgrep", "-f", "tsx"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+volumes:
+  jarvis-data:
+    driver: local

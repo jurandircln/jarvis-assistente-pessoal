@@ -1,0 +1,10 @@
+node_modules
+data
+tmp
+dist
+.env
+.DS_Store
+.git
+.agents
+specs
+*.md
