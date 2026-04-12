@@ -23,3 +23,6 @@ Thumbs.db
 
 # Gemini/Antigravity local data
 .gemini/
+
+# Worktrees
+.worktrees/
