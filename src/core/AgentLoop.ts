@@ -23,13 +23,17 @@ export class AgentLoop {
             const history = this.memory.getContext(conversationId);
             const result = await this.provider.infer(systemPrompt, history, this.registry.getAll());
 
+            console.log(`[AgentLoop] Provider Result - Text: ${result.text ? 'yes' : 'no'}, Tools: ${result.toolCalls?.length || 0}`);
+
             if (result.text && (!result.toolCalls || result.toolCalls.length === 0)) {
-                console.log(`[AgentLoop] Thought/Response: ${result.text}`);
+                console.log(`[AgentLoop] Final Thought/Response: ${result.text}`);
                 this.memory.addMessage(conversationId, 'assistant', result.text);
+                return result.text;
             }
 
             if (result.toolCalls && result.toolCalls.length > 0) {
                 console.log(`[AgentLoop] Tool Calls Requested:`, result.toolCalls.map(t => t.name));
+
                 // For tools, we store the thought (if any) AND the tool call in a structured string for the provider
                 const toolStorageContent = `__THOUGHT__${result.text || ''}__TOOL_CALLS__${JSON.stringify(result.toolCalls)}`;
                 this.memory.addMessage(conversationId, 'assistant', toolStorageContent);

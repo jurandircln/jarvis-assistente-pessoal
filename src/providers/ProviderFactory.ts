@@ -21,17 +21,18 @@ export class AiSdkProvider implements ILlmProvider {
                 const parts = h.content.split('__TOOL_CALLS__');
                 const thought = parts[0].replace('__THOUGHT__', '');
                 const tcs = JSON.parse(parts[1]);
+                const content: any[] = tcs.map((tc: any) => ({
+                    type: 'tool-call',
+                    toolCallId: tc.id,
+                    toolName: tc.name,
+                    args: tc.args
+                }));
+                if (thought.trim()) {
+                    content.unshift({ type: 'text', text: thought });
+                }
                 coreMessages.push({
                     role: 'assistant',
-                    content: [
-                        { type: 'text', text: thought },
-                        ...tcs.map((tc: any) => ({
-                            type: 'tool-call',
-                            toolCallId: tc.id,
-                            toolName: tc.name,
-                            args: tc.args
-                        }))
-                    ]
+                    content
                 });
             } else if (h.role === 'system' && h.content.startsWith('---TOOL_RESULT---')) {
                 const data = JSON.parse(h.content.replace('---TOOL_RESULT---', ''));
@@ -53,6 +54,8 @@ export class AiSdkProvider implements ILlmProvider {
                 });
             }
         }
+
+        console.log(`[AiSdkProvider] Sending ${coreMessages.length} messages to provider.`);
 
         const aiTools: Record<string, any> = {};
         tools.forEach(t => {
