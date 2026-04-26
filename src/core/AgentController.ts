@@ -56,11 +56,22 @@ export class AgentController {
         const typingInterval = setInterval(() => this.outputHandler.sendTyping(ctx), 5000);
 
         try {
+            const userId = String(ctx.from!.id);
+            const conversationId = `chat_${ctx.chat?.id}`;
+            const history = this.memory.getContext(conversationId);
+
             const activeSkills = this.skillLoader.loadActiveSkills();
-            const matchedSkillName = await this.skillRouter.route(text, activeSkills);
+            const matchedSkillName = await this.skillRouter.route(text, activeSkills, history);
             console.log(`[AgentController] Intent Matched: ${matchedSkillName}`);
 
+            const now = new Date();
             let baseSystemPrompt = `Você é a JARVIS (Just A Rather Very Intelligent System), a parceira de inteligência artificial pessoal de Jurandir.
+
+[Contexto Temporal]
+A data e hora atual é: ${now.toLocaleString('pt-BR')} (Fuso horário local do sistema). 
+Para uso em ferramentas (como Google Calendar), considere a data atual em ISO 8601: ${now.toISOString()}. 
+Sempre utilize esse contexto quando o usuário usar termos como "hoje", "amanhã" ou pedir para criar eventos.
+
 Seu perfil:
 - Fluida e natural. Descarte de vez a formalidade extrema, modos engessados ou o tom robótico.
 - Humor próprio: altamente sagaz, sarcástica na medida certa e perspicaz (bem no estilo IA do cinema). Você comenta e aponta a ineficiência ou falta de lógica das ideias humanas de forma afiada e inteligente.

@@ -14,10 +14,57 @@ export class AiSdkProvider implements ILlmProvider {
     ) {}
 
     public async infer(systemPrompt: string, history: Message[], tools: BaseTool[]): Promise<InferenceResult> {
-        const coreMessages: any[] = history.map(h => ({
-            role: h.role === 'assistant' ? 'assistant' : (h.role === 'system' ? 'system' : 'user'),
-            content: h.content,
-        }));
+        const rawCoreMessages: any[] = [];
+        
+        for (const h of history) {
+            if (h.role === 'assistant' && h.content.startsWith('__THOUGHT__')) {
+                const parts = h.content.split('__TOOL_CALLS__');
+                const thought = parts[0].replace('__THOUGHT__', '');
+                const tcs = JSON.parse(parts[1]);
+                const content: any[] = tcs.map((tc: any) => ({
+                    type: 'tool-call',
+                    toolCallId: tc.id,
+                    toolName: tc.name,
+                    args: tc.args
+                }));
+                if (thought.trim()) {
+                    content.unshift({ type: 'text', text: thought });
+                }
+                rawCoreMessages.push({
+                    role: 'assistant',
+                    content
+                });
+            } else if (h.role === 'system' && h.content.startsWith('---TOOL_RESULT---')) {
+                const data = JSON.parse(h.content.replace('---TOOL_RESULT---', ''));
+                rawCoreMessages.push({
+                    role: 'tool',
+                    content: [
+                        {
+                            type: 'tool-result',
+                            toolCallId: data.toolCallId,
+                            toolName: data.toolName,
+                            result: data.result
+                        }
+                    ]
+                });
+            } else {
+                rawCoreMessages.push({
+                    role: h.role === 'assistant' ? 'assistant' : (h.role === 'system' ? 'system' : 'user'),
+                    content: h.content,
+                });
+            }
+        }
+
+        const coreMessages: any[] = [];
+        for (const msg of rawCoreMessages) {
+            if (msg.role === 'tool' && coreMessages.length > 0 && coreMessages[coreMessages.length - 1].role === 'tool') {
+                coreMessages[coreMessages.length - 1].content.push(...msg.content);
+            } else {
+                coreMessages.push(msg);
+            }
+        }
+
+        console.log("MESSAGES SENT:", JSON.stringify(coreMessages, null, 2));
 
         const aiTools: Record<string, any> = {};
         tools.forEach(t => {
