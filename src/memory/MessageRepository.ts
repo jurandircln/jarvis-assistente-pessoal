@@ -12,7 +12,7 @@ export class MessageRepository {
       SELECT role, content 
       FROM messages 
       WHERE conversation_id = ? 
-      ORDER BY created_at DESC 
+      ORDER BY id DESC 
       LIMIT ?
     `);
     // Reverse because we queried DESC to get latest `limit`

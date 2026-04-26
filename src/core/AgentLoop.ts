@@ -60,7 +60,7 @@ export class AgentLoop {
             if (result.text) {
                return result.text;
             }
-            return "No output generated.";
+            return "Desculpe, ocorreu uma instabilidade na minha comunicação interna e não consegui formular uma resposta para isso no momento.";
         }
 
         const fallbackMsg = `Desculpe, desisti ou deu timeout no processamento pois falhei nas chamadas em ${maxIter} iteracoes.`;

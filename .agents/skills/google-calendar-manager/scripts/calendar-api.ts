@@ -64,7 +64,7 @@ export class ListCalendarEventsTool extends BaseTool<any> {
     public schema = z.object({
         timeMin: z.string().describe("Data limite inicial em formato ISO 8601 (ex: 2026-04-12T00:00:00-03:00)"),
         timeMax: z.string().optional().describe("Data limite final em formato ISO 8601. Opcional."),
-        maxResults: z.number().optional().default(10).describe("Máximo de eventos a retornar")
+        maxResults: z.number().optional().describe("Máximo de eventos a retornar")
     });
 
     public async execute(args: z.infer<typeof this.schema>): Promise<string> {
